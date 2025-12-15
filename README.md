@@ -29,3 +29,9 @@ This task also taught me about error handling and connection management. I learn
 In addition to technical skills, Task-2 improved my understanding of full-stack development. I learned how the frontend and backend communicate with each other and how data flows between them in real time. This helped me understand the importance of synchronization between client and server in live applications.
 
 Overall, Task-2 was a valuable learning experience that gave me practical exposure to real-time web development. It strengthened my knowledge of WebSockets, Socket.IO, JavaScript, and server-side programming. This task helped me understand how modern chat systems are built and prepared me to work on advanced real-time applications in the future. The skills gained from this task are essential for building interactive and scalable web applications.
+
+#OUTPUT
+
+<img width="1267" height="756" alt="Image" src="https://github.com/user-attachments/assets/b8ce599c-4906-4a2c-b204-4915aa2d2143" />
+
+<img width="1272" height="767" alt="Image" src="https://github.com/user-attachments/assets/97a76821-332e-4f82-a276-790865b0690b" />
