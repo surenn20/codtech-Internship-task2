@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatX – Real-Time Chat</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: "Poppins", sans-serif;
+        background: linear-gradient(135deg, #182848, #4b6cb7);
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .hidden { display: none; }
+
+    /* Login Page */
+    #loginScreen {
+        background: white;
+        padding: 30px;
+        width: 350px;
+        text-align: center;
+        border-radius: 15px;
+        box-shadow: 0 4px 20px #0004;
+        animation: fadeIn 0.4s ease-in-out;
+    }
+
+    #usernameInput {
+        width: 90%;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid #888;
+        margin-top: 15px;
+        font-size: 16px;
+    }
+
+    #loginBtn {
+        margin-top: 15px;
+        width: 100%;
+        padding: 12px;
+        border: none;
+        font-size: 16px;
+        color: white;
+        background: #1e3c72;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    /* Chat Container */
+    #chatContainer {
+        width: 420px;
+        height: 600px;
+        background: white;
+        border-radius: 15px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 6px 25px #0005;
+        animation: fadeIn 0.4s;
+    }
+
+    .header {
+        background: #1e3c72;
+        padding: 15px;
+        color: white;
+        font-size: 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    #darkModeToggle {
+        background: white;
+        padding: 6px 10px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: bold;
+        color: #1e3c72;
+    }
+
+    #messages {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        background: #f2f2f2;
+    }
+
+    .msg {
+        padding: 10px 15px;
+        border-radius: 12px;
+        max-width: 75%;
+        margin: 5px 0;
+        animation: pop 0.2s ease-out;
+    }
+
+    .me {
+        align-self: flex-end;
+        background: #4b6cb7;
+        color: white;
+        border-bottom-right-radius: 0;
+    }
+
+    .other {
+        align-self: flex-start;
+        background: #dcdcdc;
+        border-bottom-left-radius: 0;
+    }
+
+    .typing {
+        font-size: 12px;
+        color: #333;
+        margin-left: 10px;
+        margin-bottom: 5px;
+        font-style: italic;
+    }
+
+    /* Input Bar */
+    #inputArea {
+        display: flex;
+        padding: 10px;
+        background: #ddd;
+    }
+
+    #messageInput {
+        flex: 1;
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        outline: none;
+        font-size: 15px;
+    }
+
+    #emojiBtn {
+        margin-left: 10px;
+        padding: 10px;
+        cursor: pointer;
+        font-size: 20px;
+    }
+
+    #sendBtn {
+        margin-left: 10px;
+        padding: 12px 18px;
+        background: #1e3c72;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    /* Animations */
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+</style>
+</head>
+
+<body>
+
+<!-- Login Screen -->
+<div id="loginScreen">
+    <h2>Welcome to ChatX</h2>
+    <input id="usernameInput" placeholder="Enter your username">
+    <button id="loginBtn">Join Chat</button>
+</div>
+
+<!-- Chat Container -->
+<div id="chatContainer" class="hidden">
+    <div class="header">
+        <span>ChatX</span>
+        <span id="online">0 online</span>
+        <span id="darkModeToggle">🌙</span>
+    </div>
+
+    <div id="messages"></div>
+
+    <div class="typing" id="typingIndicator" style="display:none;">Someone is typing...</div>
+
+    <div id="inputArea">
+        <span id="emojiBtn">😊</span>
+        <input id="messageInput" placeholder="Type a message...">
+        <button id="sendBtn">Send</button>
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+    let username = "";
+    const loginScreen = document.getElementById("loginScreen");
+    const chatContainer = document.getElementById("chatContainer");
+    const messageInput = document.getElementById("messageInput");
+    const messages = document.getElementById("messages");
+    const typingIndicator = document.getElementById("typingIndicator");
+
+    document.getElementById("loginBtn").onclick = () => {
+        username = document.getElementById("usernameInput").value.trim();
+        if (!username) return alert("Enter a valid name!");
+
+        // Join default room "main"
+        socket.emit("join", { username: username, room: "main" });
+    };
+
+    // Handle duplicate username error
+    socket.on("username-error", (msg) => {
+        alert(msg);
+        loginScreen.classList.remove("hidden");
+        chatContainer.classList.add("hidden");
+    });
+
+    // Successful join
+    socket.on("update-users", (userList) => {
+        loginScreen.classList.add("hidden");
+        chatContainer.classList.remove("hidden");
+        document.getElementById("online").innerText = userList.length + " online";
+    });
+
+    // Send message
+    function sendMessage() {
+        const msg = messageInput.value.trim();
+        if (!msg) return;
+        socket.emit("chat message", msg);
+        showMessage(msg, "me");
+        messageInput.value = "";
+    }
+
+    document.getElementById("sendBtn").onclick = sendMessage;
+
+    messageInput.addEventListener("keypress", (e) => {
+        socket.emit("typing");
+        if (e.key === "Enter") sendMessage();
+    });
+
+    // Receive messages
+    socket.on("chat message", (data) => {
+        if (data.username !== username) showMessage(`${data.username}: ${data.text}`, "other");
+    });
+
+    // Typing indicator
+    socket.on("typing", (user) => {
+        typingIndicator.innerText = `${user} is typing...`;
+        typingIndicator.style.display = "block";
+        setTimeout(() => typingIndicator.style.display = "none", 1500);
+    });
+
+    function showMessage(text, type) {
+        const div = document.createElement("div");
+        div.className = "msg " + type;
+        div.innerText = text;
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    // Emoji Picker
+    document.getElementById("emojiBtn").onclick = () => {
+        messageInput.value += "😊";
+        messageInput.focus();
+    };
+
+    // Dark Mode Toggle
+    document.getElementById("darkModeToggle").onclick = () => {
+        document.body.classList.toggle("dark");
+    };
+</script>
+
+</body>
+</html>
